@@ -228,9 +228,20 @@ cJSON *km_state_json(KMBook *book) {
                             : market.is_open       ? "regular"
                                                    : "closed");
     cJSON_AddStringToObject(session, "nextOpenTime", market.next_open_time);
+    cJSON_AddBoolToObject(session, "manualOnly", book->manual_only);
     cJSON_AddNumberToObject(session, "nextOpenAt", (double)market.next_open_at);
     cJSON_AddNumberToObject(session, "closeAt", (double)market.close_at);
     cJSON_AddNumberToObject(json, "networkRequests", (double)book->external_requests);
+    cJSON *manual = cJSON_AddObjectToObject(json, "manualRefresh");
+    cJSON_AddStringToObject(manual, "phase",
+                            book->manual_active    ? "running"
+                            : book->manual_pending ? "queued"
+                                                   : "idle");
+    cJSON_AddNumberToObject(manual, "total", book->manual_total);
+    cJSON_AddNumberToObject(manual, "completed", book->manual_done);
+    cJSON_AddNumberToObject(manual, "failed", book->manual_failed);
+    cJSON_AddBoolToObject(manual, "saveFailed", book->manual_save_failed);
+    cJSON_AddNumberToObject(manual, "finishedAt", (double)book->manual_finished_at);
     cJSON *rows = cJSON_AddArrayToObject(json, "rows");
     for (int i = 0; i < book->settings.count; i++) {
         KMStock *s = &book->settings.stocks[i];

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
-import os,shutil,subprocess,json,sys
+import os,shutil,subprocess,json,sys,shlex
 ROOT=Path(__file__).resolve().parents[1]
 ZIG=next((ROOT/'tools').glob('zig-aarch64-macos-*/zig'))
 TLS=next((ROOT/'vendor').glob('mbedtls-3.6.*'))
@@ -16,7 +16,7 @@ def build(target):
  ar=[str(ZIG),'ar'] if target=='arm' else ['ar']
  ranlib=[str(ZIG),'ranlib'] if target=='arm' else ['ranlib']
  common=['-O2','-fPIC','-ffunction-sections','-fdata-sections','-I'+str(ROOT/'src')]
- env=os.environ.copy();env.update({'CC':' '.join(cc),'AR':' '.join(ar),'RANLIB':' '.join(ranlib),'CFLAGS':' '.join(common),'LDFLAGS':'-pthread','PKG_CONFIG':'/usr/bin/false'})
+ env=os.environ.copy();env.update({'CC':shlex.join(cc),'AR':shlex.join(ar),'RANLIB':shlex.join(ranlib),'CFLAGS':shlex.join(common),'LDFLAGS':'-pthread','PKG_CONFIG':'/usr/bin/false'})
  with (out/'构建日志.txt').open('w') as log:
   tls=out/'tls'
   if not tls.exists():shutil.copytree(TLS,tls)
@@ -38,7 +38,7 @@ def build(target):
   curl=out/'curl';curl.mkdir(exist_ok=True)
   args=[str(CURL/'configure'),'--prefix='+str(prefix),'--disable-shared','--enable-static','--enable-websockets','--with-mbedtls='+str(prefix),'--disable-proxy','--disable-manual','--disable-docs','--disable-ldap','--disable-ldaps','--disable-ftp','--disable-file','--disable-tftp','--disable-dict','--disable-telnet','--disable-pop3','--disable-imap','--disable-smtp','--disable-rtsp','--disable-gopher','--disable-mqtt','--without-zlib','--without-brotli','--without-zstd','--without-libpsl','--without-libidn2','--without-nghttp2','--without-nghttp3','--without-ngtcp2','--without-libssh','--without-libssh2','--without-gssapi','--without-ca-bundle','--without-ca-path','--enable-threaded-resolver']
   if target=='arm':args.append('--host=arm-linux-musleabi')
-  env['CPPFLAGS']='-I'+str(prefix/'include')+' -I'+str(ROOT/'src')
+  env['CPPFLAGS']=shlex.join(['-I'+str(prefix/'include'),'-I'+str(ROOT/'src')])
   env['LIBS']='-pthread -lm'
   print(('设备' if target=='arm' else '本机')+'行情网络组件正在配置。',flush=True)
   run(args,curl,env,log)

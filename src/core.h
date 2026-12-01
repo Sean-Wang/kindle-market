@@ -27,10 +27,12 @@ typedef struct {
     KMCalendar calendar;
     uint64_t external_requests;
     int closing_active;
+    int manual_pending, manual_active, manual_total, manual_done, manual_failed, manual_save_failed;
+    int64_t manual_finished_at;
     char connection[24];
     unsigned generation;
     uint64_t revision;
-    int dirty, demo;
+    int dirty, demo, manual_only;
 } KMBook;
 int km_parse_settings(const char *text, KMSettings *settings);
 cJSON *km_settings_json(const KMSettings *settings);

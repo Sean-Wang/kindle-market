@@ -27,9 +27,10 @@
 static _Atomic int running = 1;
 static KMBook book;
 static char app_root[700], api_key[160], ca_path[800], session_token[65];
-static int listen_port = 8641, demo_mode = 0;
+static int listen_port = 8641, demo_mode = 0, manual_only_mode = 0;
+typedef enum { REQUEST_REGULAR, REQUEST_CLOSING, REQUEST_MANUAL } RequestKind;
 typedef struct {
-    int closing;
+    RequestKind kind;
     char day[11];
 } RequestGate;
 typedef struct {
@@ -47,10 +48,17 @@ static KMMarket current_market(void) {
     pthread_mutex_unlock(&book.mutex);
     return market;
 }
-static int request_allowed(int closing, const char *day) {
+static int request_allowed(RequestKind kind, const char *day) {
     KMMarket market = current_market();
+    if (kind == REQUEST_MANUAL) {
+        pthread_mutex_lock(&book.mutex);
+        int active = book.manual_active;
+        pthread_mutex_unlock(&book.mutex);
+        return market.known && active;
+    }
     return market.known &&
-           (closing ? market.closing_window && day && !strcmp(day, market.day) : market.is_open);
+           (kind == REQUEST_CLOSING ? market.closing_window && day && !strcmp(day, market.day)
+                                    : market.is_open);
 }
 static void record_request(void) {
     pthread_mutex_lock(&book.mutex);
@@ -58,7 +66,8 @@ static void record_request(void) {
     pthread_mutex_unlock(&book.mutex);
 }
 
-static int64_t next_request_ms = 0, cooldown_ms = 0, last_client_ms = 0;
+static int64_t next_request_ms = 0, last_client_ms = 0;
+static _Atomic int64_t cooldown_ms = 0;
 static void stop_signal(int number) {
     (void)number;
     atomic_store(&running, 0);
@@ -121,7 +130,7 @@ static int transfer_progress(void *user, curl_off_t total, curl_off_t received,
     (void)sent_total;
     (void)sent;
     return atomic_load(&running) &&
-                   request_allowed(gate ? gate->closing : 0, gate ? gate->day : NULL)
+                   request_allowed(gate ? gate->kind : REQUEST_REGULAR, gate ? gate->day : NULL)
                ? 0
                : 1;
 }
@@ -180,10 +189,10 @@ static int apply_snapshot(const char *symbol, const cJSON *json) {
     pthread_mutex_unlock(&book.mutex);
     return valid;
 }
-static int fetch_quote(const char *symbol, int closing, const char *day) {
+static int fetch_quote(const char *symbol, RequestKind kind, const char *day) {
     pause_ms(next_request_ms - km_monotonic_ms());
     pause_ms(cooldown_ms - km_monotonic_ms());
-    if (!atomic_load(&running) || !request_allowed(closing, day))
+    if (!atomic_load(&running) || !request_allowed(kind, day))
         return -1;
     next_request_ms = km_monotonic_ms() + 1300;
     CURL *curl = curl_easy_init();
@@ -191,7 +200,7 @@ static int fetch_quote(const char *symbol, int closing, const char *day) {
         return -1;
     configure_curl(curl);
     RequestGate gate = {0};
-    gate.closing = closing;
+    gate.kind = kind;
     if (day)
         snprintf(gate.day, sizeof(gate.day), "%s", day);
     curl_easy_setopt(curl, CURLOPT_XFERINFODATA, &gate);
@@ -218,7 +227,7 @@ static int fetch_quote(const char *symbol, int closing, const char *day) {
     if (status == 429) {
         cooldown_ms = km_monotonic_ms() + 60000;
         row_error(symbol, "请求受限，稍后重试");
-    } else if (valid && atomic_load(&running) && request_allowed(closing, day))
+    } else if (valid && atomic_load(&running) && request_allowed(kind, day))
         row_error(symbol, status == 401 || status == 403 ? "请检查行情权限"
                           : result == CURLE_PEER_FAILED_VERIFICATION
                               ? "证书校验失败，请检查设备日期"
@@ -409,10 +418,77 @@ static void closing_round(const KMMarket *market) {
     book.closing_active = 0;
     pthread_mutex_unlock(&book.mutex);
 }
+static int manual_pending(void) {
+    pthread_mutex_lock(&book.mutex);
+    int pending = book.manual_pending;
+    pthread_mutex_unlock(&book.mutex);
+    return pending;
+}
+static void manual_round(void) {
+    KMSettings settings;
+    unsigned generation;
+    pthread_mutex_lock(&book.mutex);
+    if (!book.manual_pending) {
+        pthread_mutex_unlock(&book.mutex);
+        return;
+    }
+    book.manual_pending = 0;
+    book.manual_active = 1;
+    settings = book.settings;
+    generation = book.generation;
+    book.manual_total = settings.count;
+    book.manual_done = book.manual_failed = book.manual_save_failed = 0;
+    pthread_mutex_unlock(&book.mutex);
+    for (int i = 0; i < settings.count && atomic_load(&running); i++) {
+        pthread_mutex_lock(&book.mutex);
+        int changed = generation != book.generation;
+        pthread_mutex_unlock(&book.mutex);
+        if (changed || cooldown_ms > km_monotonic_ms() || !request_allowed(REQUEST_MANUAL, NULL))
+            break;
+        int failed = fetch_quote(settings.stocks[i].symbol, REQUEST_MANUAL, NULL) != 0;
+        int save_failed = !failed && save_cache() != 0;
+        pthread_mutex_lock(&book.mutex);
+        book.manual_done++;
+        book.manual_failed += failed;
+        book.manual_save_failed |= save_failed;
+        pthread_mutex_unlock(&book.mutex);
+    }
+    pthread_mutex_lock(&book.mutex);
+    book.manual_failed += settings.count - book.manual_done;
+    book.manual_active = 0;
+    book.manual_finished_at = km_now_ms();
+    pthread_mutex_unlock(&book.mutex);
+}
+static void wait_snapshot(const KMSettings *settings, unsigned generation) {
+    int64_t next = km_monotonic_ms() + settings->snapshot_seconds * 1000;
+    while (atomic_load(&running) && request_allowed(REQUEST_REGULAR, NULL) &&
+           km_monotonic_ms() < next) {
+        pthread_mutex_lock(&book.mutex);
+        int changed = generation != book.generation || book.manual_pending;
+        pthread_mutex_unlock(&book.mutex);
+        if (changed)
+            break;
+        pause_ms(200);
+    }
+}
 static void *snapshot_worker(void *unused) {
     (void)unused;
     char calendar_day[11] = "";
     while (atomic_load(&running)) {
+        if (manual_pending()) {
+            manual_round();
+            pthread_mutex_lock(&book.mutex);
+            KMSettings settings = book.settings;
+            unsigned generation = book.generation;
+            pthread_mutex_unlock(&book.mutex);
+            if (!manual_only_mode)
+                wait_snapshot(&settings, generation);
+            continue;
+        }
+        if (manual_only_mode) {
+            pause_ms(250);
+            continue;
+        }
         KMMarket market = current_market();
         if (!market.is_open) {
             closing_round(&market);
@@ -436,6 +512,8 @@ static void *snapshot_worker(void *unused) {
         pthread_mutex_unlock(&book.mutex);
         for (int i = 0; i < settings.count && atomic_load(&running) && request_allowed(0, NULL);
              i++) {
+            if (manual_pending())
+                break;
             fetch_quote(settings.stocks[i].symbol, 0, NULL);
             pthread_mutex_lock(&book.mutex);
             int changed = generation != book.generation;
@@ -443,15 +521,7 @@ static void *snapshot_worker(void *unused) {
             if (changed || cooldown_ms > km_monotonic_ms())
                 break;
         }
-        int64_t next = km_monotonic_ms() + settings.snapshot_seconds * 1000;
-        while (atomic_load(&running) && request_allowed(0, NULL) && km_monotonic_ms() < next) {
-            pthread_mutex_lock(&book.mutex);
-            int changed = generation != book.generation;
-            pthread_mutex_unlock(&book.mutex);
-            if (changed)
-                break;
-            pause_ms(200);
-        }
+        wait_snapshot(&settings, generation);
     }
     return NULL;
 }
@@ -647,6 +717,8 @@ static void respond(int fd, int status, const char *type, const char *body) {
                          : status == 403 ? "Forbidden"
                          : status == 404 ? "Not Found"
                          : status == 405 ? "Method Not Allowed"
+                         : status == 429 ? "Too Many Requests"
+                         : status == 503 ? "Service Unavailable"
                                          : "Internal Server Error";
     char header[1000];
     size_t length = body ? strlen(body) : 0;
@@ -821,6 +893,33 @@ static void serve_client(int fd) {
         respond(fd, 403, "text/plain; charset=utf-8", "请求验证失败。");
         return;
     }
+    if (!strcmp(path, "/api/refresh")) {
+        if (demo_mode || !api_key[0]) {
+            respond(fd, 400, "text/plain; charset=utf-8",
+                    demo_mode ? "演示模式不请求真实行情。" : "尚未配置 Finnhub Key。");
+            return;
+        }
+        KMMarket market = current_market();
+        if (!market.known) {
+            respond(fd, 503, "text/plain; charset=utf-8", "交易日历需更新，暂不能校验常规报价。");
+            return;
+        }
+        if (cooldown_ms > km_monotonic_ms()) {
+            respond(fd, 429, "text/plain; charset=utf-8", "行情请求受限，请稍后再刷新。");
+            return;
+        }
+        pthread_mutex_lock(&book.mutex);
+        if (!book.manual_pending && !book.manual_active) {
+            book.manual_pending = 1;
+            book.manual_total = book.settings.count;
+            book.manual_done = book.manual_failed = book.manual_save_failed = 0;
+            book.manual_finished_at = 0;
+        }
+        pthread_mutex_unlock(&book.mutex);
+        last_client_ms = km_monotonic_ms();
+        respond_json(fd, km_state_json(&book));
+        return;
+    }
     if (!strcmp(path, "/api/preferences")) {
         KMSettings settings;
         if (km_parse_settings(request + header_length, &settings)) {
@@ -896,6 +995,8 @@ int main(int argc, char **argv) {
             snprintf(app_root, sizeof(app_root), "%s", argv[++i]);
         } else if (!strcmp(argv[i], "--demo"))
             demo_mode = 1;
+        else if (!strcmp(argv[i], "--manual-only"))
+            manual_only_mode = 1;
         else if (!strcmp(argv[i], "--once"))
             once = 1;
         else if (!strcmp(argv[i], "--check-config"))
@@ -915,6 +1016,10 @@ int main(int argc, char **argv) {
             return 1;
         }
     }
+    if (manual_only_mode && (demo_mode || once)) {
+        fprintf(stderr, "仅手动取数模式不能与演示或单次批处理模式一起使用。\n");
+        return 1;
+    }
     char file[900];
     path_for(file, sizeof(file), "settings.json");
     char *settings_text = km_read_file(file, 32768);
@@ -926,6 +1031,7 @@ int main(int argc, char **argv) {
     }
     free(settings_text);
     km_book_init(&book, &settings);
+    book.manual_only = manual_only_mode;
     path_for(ca_path, sizeof(ca_path), "certs.pem");
     int key_valid = demo_mode ? 0 : read_key();
     if (load_calendar()) {
@@ -955,6 +1061,8 @@ int main(int argc, char **argv) {
         seed_demo();
     else if (key_valid)
         km_mark_connection(&book, "unconfigured");
+    else if (manual_only_mode)
+        km_mark_connection(&book, "manual_only");
     if (curl_global_init(CURL_GLOBAL_DEFAULT)) {
         fprintf(stderr, "安全连接组件初始化失败。\n");
         return 1;
@@ -1015,13 +1123,16 @@ int main(int argc, char **argv) {
     int rest_started = 0, ws_started = 0;
     if (!demo_mode && !key_valid) {
         rest_started = pthread_create(&rest_thread, NULL, snapshot_worker, NULL) == 0;
-        ws_started = pthread_create(&ws_thread, NULL, websocket_worker, NULL) == 0;
-        if (!rest_started || !ws_started) {
+        if (!manual_only_mode)
+            ws_started = pthread_create(&ws_thread, NULL, websocket_worker, NULL) == 0;
+        if (!rest_started || (!manual_only_mode && !ws_started)) {
             atomic_store(&running, 0);
             fprintf(stderr, "设备行情线程启动失败。\n");
         }
     }
-    printf(demo_mode ? "已启动明确标注的示例模式。\n" : "设备本地行情服务已启动。\n");
+    printf(demo_mode          ? "已启动明确标注的示例模式。\n"
+           : manual_only_mode ? "已启动仅手动取数的真实行情预览。\n"
+                              : "设备本地行情服务已启动。\n");
     fflush(stdout);
     last_client_ms = km_monotonic_ms();
     int64_t last_save = km_monotonic_ms();

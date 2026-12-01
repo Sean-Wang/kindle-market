@@ -27,6 +27,8 @@ build/native/market-agent --root . --demo --stay --port 8641
 
 浏览器打开 `http://127.0.0.1:8641/`。演示模式不访问 Finnhub，只有内置示例的部分标的有模拟报价。演示报价不代表实时行情。
 
+需要真实数据但不启用自动取数／WebSocket 时，可使用 `--manual-only` 替代 `--demo`。该模式只在点击“刷新”后请求报价，适合与 Kindle 共用 Key 的电脑预览。
+
 真实运行前，将 `secrets.example.json` 复制为 `secrets.json` 并填入自己的 Key。使用真实 Key 时，程序仍按交易时段限制取数。
 
 ## 验证

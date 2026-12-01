@@ -37,6 +37,12 @@ class NativeHTTP(unittest.TestCase):
   code,body,headers=self.call('/api/state');state=json.loads(body)
   self.assertEqual(code,200);self.assertEqual(state['mode'],'demo');self.assertEqual(state['rows'][0]['price'],731.9)
   self.assertNotIn(b'API_KEY',body);self.assertNotIn(b'TEST_KEY_ONLY',body);self.assertEqual(headers['Cache-Control'],'no-store')
+ def test_manual_refresh_requires_token_and_rejects_demo_network(self):
+  self.assertEqual(self.call('/api/refresh','POST',{},False)[0],403)
+  self.assertEqual(self.call('/api/refresh','POST',{},True,{'Origin':'https://other.example'})[0],403)
+  code,body,_=self.call('/api/refresh','POST',{})
+  self.assertEqual(code,400);self.assertIn('演示模式',body.decode())
+  self.assertEqual(json.loads(self.call('/api/state')[1])['networkRequests'],0)
  def test_private_files_are_not_served(self):
   for path in ['/secrets.json','/settings.json','/../secrets.json','/src/agent.c']:
    self.assertEqual(self.call(path)[0],404)

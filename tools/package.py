@@ -21,7 +21,7 @@ def package():
   rows=[]
   for f in sorted(stage.rglob('*')):
    if f.is_file():rows.append({'path':str(f.relative_to(stage)),'bytes':f.stat().st_size,'sha256':digest(f)})
-  manifest={'format':1,'version':'1.0.5','target':'PW3-5.16.2.1.1','createdAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'armBinarySHA256':digest(app/'bin/market-agent'),'files':rows}
+  manifest={'format':1,'version':'1.0.6','target':'PW3-5.16.2.1.1','createdAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'armBinarySHA256':digest(app/'bin/market-agent'),'files':rows}
   (stage/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2))
   secret_file=ROOT/'secrets.json'
   if secret_file.exists():

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<widget xmlns="http://www.w3.org/ns/widgets" xmlns:kindle="http://kindle.amazon.com/ns/widget-extensions" id="com.personal.kindlemarket" version="1.0.5" viewmodes="application">
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:kindle="http://kindle.amazon.com/ns/widget-extensions" id="com.personal.kindlemarket" version="1.0.6" viewmodes="application">
   <name>自选行情</name><description>本机 Finnhub 自选行情</description><content src="index.html" />
   <kindle:chrome><kindle:asset key="configureSearchBar" value="none" /></kindle:chrome>
   <kindle:gestures><kindle:param name="tap" value="yes" /><kindle:param name="drag" value="yes" /><kindle:param name="swipe" value="yes" /></kindle:gestures>

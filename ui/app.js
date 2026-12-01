@@ -2,6 +2,7 @@
   'use strict';
   var current = null, page = 0, nextDraw = 0, localError = false, editing = false, stopped = false, inFlight = false, screenSignature = '', stateEpoch = 0, preferencesSaving = false;
   var token = document.querySelector('meta[name="session-token"]').getAttribute('content');
+  var refreshSubmitting = false, refreshError = '';
   function el(id) { return document.getElementById(id); }
   function text(node, value) { if (node.textContent === String(value)) return; while (node.firstChild) node.removeChild(node.firstChild); node.appendChild(document.createTextNode(String(value))); }
   function escape(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -26,8 +27,10 @@
   function sessionLabel() { return '盘中'; }
   function timerNow() { return window.performance && typeof window.performance.now === 'function' ? window.performance.now() : Date.now(); }
   function displayActive() { var phase = current && current.market && current.market.phase; return current && (current.mode === 'demo' || phase === 'regular'); }
+  function manualBusy() { var manual = current && current.manualRefresh; return refreshSubmitting || manual && (manual.phase === 'queued' || manual.phase === 'running'); }
   function countdownText() {
     if (localError) return '等待本地行情';
+    if (manualBusy()) return '正在获取报价';
     if (!displayActive()) return current && current.market && current.market.phase === 'closing' ? '正在保存收盘价' : '刷新已暂停';
     var seconds = Math.max(0, Math.ceil((nextDraw - timerNow()) / 1000));
     return '刷新倒计时 ' + seconds + '秒';
@@ -81,11 +84,20 @@
     var names = {connected:'行情连接正常',connecting:'正在连接行情',reconnecting:'连接中断 · 正在重连',restricted:'行情订阅受限 · 请检查权限',unconfigured:'尚未配置 Finnhub Key',demo:'示例数据 · 非实时行情'};
     var market = current.market || {}, status = names[current.connection] || '行情状态未知';
     if (current.mode !== 'demo' && current.connection !== 'unconfigured') {
-      if (market.phase === 'closed') status = '休市 · 已停止取数' + (market.nextOpenTime ? ' · 下次开盘 ' + market.nextOpenTime : '');
+      if (market.phase === 'closed') status = '休市 · 自动取数暂停，可手动刷新';
       if (market.phase === 'closing') status = '正在保存收盘价 · 完成后停止取数';
       if (market.phase === 'calendar_unavailable') status = '交易日历需更新 · 已暂停取数';
+      if (market.manualOnly) status = '仅手动取数 · 点击刷新请求最新报价';
     }
+    var manual = current.manualRefresh || {};
+    if (manual.phase === 'queued' || refreshSubmitting) status = '已提交刷新 · 正在等待取数';
+    if (manual.phase === 'running') status = '正在请求 Finnhub · ' + manual.completed + ' / ' + manual.total;
+    if (!manualBusy() && manual.finishedAt) status += ' · 手动刷新 ' + (manual.total - manual.failed) + '/' + manual.total + (manual.failed ? ' · 部分未更新' : '');
+    if (manual.saveFailed) status += ' · 报价保存失败';
+    if (refreshError) status = refreshError;
     if (localError) status = '本地行情未响应 · 正在重试';
+    el('refresh').disabled = !!manualBusy();
+    text(el('refresh'), manualBusy() ? '刷新中' : '刷新');
     var interval = countdownText();
     var changed = el('status').textContent !== status || el('countdown-label').textContent !== interval;
     text(el('status'), status); updateCountdown(interval); return changed;
@@ -120,12 +132,20 @@
     if (!synchronous) { xhr.onreadystatechange = function () { if (xhr.readyState === 4) finish(); }; }
     try { xhr.send(data ? JSON.stringify(data) : null); if (synchronous) finish(); } catch (error) { done('本地行情未响应'); }
   }
-  function poll(force) { if (stopped || inFlight || preferencesSaving) return; var epoch = stateEpoch; inFlight = true; request('GET', '/api/state', null, function (error, state) { inFlight = false; if (stopped || epoch !== stateEpoch) return; if (error) { localError = true; text(el('status'), '本地行情未响应 · 正在重试'); updateCountdown(countdownText()); return; } var rowsChanged = !current || JSON.stringify(current.rows) !== JSON.stringify(state.rows), wasActive = displayActive(), previousPhase = current && current.market && current.market.phase, recovered = localError; localError = false; current = state; draw(force || recovered || wasActive !== displayActive() || previousPhase !== (current.market && current.market.phase) || (!displayActive() && rowsChanged)); }); }
+  function poll(force) { if (stopped || inFlight || preferencesSaving) return; var epoch = stateEpoch; inFlight = true; request('GET', '/api/state', null, function (error, state) { inFlight = false; if (stopped || epoch !== stateEpoch) return; if (error) { localError = true; text(el('status'), '本地行情未响应 · 正在重试'); updateCountdown(countdownText()); return; } var rowsChanged = !current || JSON.stringify(current.rows) !== JSON.stringify(state.rows), manualChanged = !current || JSON.stringify(current.manualRefresh) !== JSON.stringify(state.manualRefresh), wasActive = displayActive(), previousPhase = current && current.market && current.market.phase, recovered = localError; localError = false; current = state; draw(force || recovered || manualChanged || wasActive !== displayActive() || previousPhase !== (current.market && current.market.phase) || (!displayActive() && rowsChanged)); }); }
   el('previous').onclick = function () { page--; draw(true); };
   el('next').onclick = function () { page++; draw(true); };
   el('refresh').onclick = function () {
+    if (!current || manualBusy() || stopped) return;
     if (window.kindle && window.kindle.dev && window.kindle.dev.setSensitivity) { try { window.kindle.dev.setSensitivity(true, 100); setTimeout(function () { window.kindle.dev.setSensitivity(false); }, 500); } catch (error) {} }
-    poll(true);
+    if (current.mode === 'demo') { poll(true); return; }
+    refreshSubmitting = true; refreshError = ''; stateEpoch++; updateStatus();
+    request('POST', '/api/refresh', {}, function (error, state) {
+      refreshSubmitting = false;
+      if (stopped) return;
+      if (error) { refreshError = error; updateStatus(); return; }
+      localError = false; current = state; draw(true);
+    });
   };
   el('settings').onclick = function () {
     if (!current) return; editing = true; el('layout').value = current.settings.layout; el('display-seconds').value = String(current.settings.displaySeconds);
@@ -154,7 +174,7 @@
   scale(); poll(true); setInterval(function () { poll(false); }, 5000);
   setInterval(function () {
     if (stopped || editing || preferencesSaving || !current) return;
-    if (!localError && displayActive() && timerNow() >= nextDraw) draw(true);
+    if (!localError && !manualBusy() && displayActive() && timerNow() >= nextDraw) draw(true);
     else updateCountdown(countdownText());
   }, 1000);
 })();
