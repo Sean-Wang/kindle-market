@@ -24,7 +24,12 @@
     if (!earliest) return '等待开盘报价';
     return (different ? '本页最早行情 ' : '行情时间 ') + earliest.quoteTime + (waiting ? ' · ' + waiting + '只待报价' : '');
   }
-  function sessionLabel() { return '盘中'; }
+  function sessionLabel() {
+    var phase = current.market.phase;
+    if (phase === 'regular' || phase === 'demo') return '盘中';
+    if (phase === 'closed' || phase === 'closing') return '休市';
+    return '状态未知';
+  }
   function timerNow() { return window.performance && typeof window.performance.now === 'function' ? window.performance.now() : Date.now(); }
   function displayActive() { var phase = current && current.market && current.market.phase; return current && (current.mode === 'demo' || phase === 'regular'); }
   function manualBusy() { var manual = current && current.manualRefresh; return refreshSubmitting || manual && (manual.phase === 'queued' || manual.phase === 'running'); }
