@@ -1,0 +1,28 @@
+#define _POSIX_C_SOURCE 200809L
+#include "core.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <assert.h>
+static int checks=0;
+#define CHECK(value) do{checks++;assert(value);}while(0)
+static const char *config="{\"version\":1,\"layout\":\"grid\",\"displaySeconds\":30,\"snapshotSeconds\":300,\"pageSize\":6,\"stocks\":[{\"symbol\":\"IVV\",\"name\":\"标普500ETF\"},{\"symbol\":\"QQQ\",\"name\":\"纳指100ETF\"}]}";
+static cJSON *quote(double p,double pc,int64_t timestamp){cJSON *json=cJSON_CreateObject();cJSON_AddNumberToObject(json,"c",p);cJSON_AddNumberToObject(json,"pc",pc);cJSON_AddNumberToObject(json,"t",(double)timestamp/1000);return json;}
+int main(int argc,char **argv){setenv("TZ","EST5EDT,M3.2.0/2,M11.1.0/2",1);tzset();KMCalendar calendar;char *calendar_text=km_read_file(argc>1?argv[1]:"market-calendar.json",65536);CHECK(calendar_text&&km_calendar_parse(calendar_text,&calendar)==0);free(calendar_text);KMSettings settings;CHECK(km_parse_settings(config,&settings)==0);CHECK(settings.count==2&&settings.grid&&settings.page_size==6);CHECK(km_parse_settings("{}",&settings)<0);CHECK(km_parse_settings("{}garbage",&settings)<0);CHECK(km_parse_settings("{\"version\":1}",&settings)<0);
+ CHECK(km_parse_settings(config,&settings)==0);cJSON *json=km_settings_json(&settings);cJSON_GetObjectItemCaseSensitive(json,"displaySeconds")->valuedouble=0;char *encoded=cJSON_PrintUnformatted(json);CHECK(km_parse_settings(encoded,&settings)<0);free(encoded);cJSON_Delete(json);CHECK(km_parse_settings(config,&settings)==0);
+ KMStock stock=settings.stocks[0];int64_t now=1796050000000LL;int64_t first=1796049000000LL;cJSON *q=quote(110,100,first);CHECK(km_apply_quote(&stock,q,now)==0);cJSON_Delete(q);CHECK(stock.has_price&&stock.price==110&&km_reference_valid(&stock));CHECK(km_apply_trade(&stock,112,first+1000,now)==0);CHECK(km_apply_trade(&stock,90,first-1000,now)<0);CHECK(km_apply_trade(&stock,0,first+2000,now)<0);CHECK(km_apply_trade(&stock,NAN,first+2000,now)<0);CHECK(km_apply_trade(&stock,200,now+61000,now)<0);CHECK(stock.price==112);
+ q=quote(109,100,first);CHECK(km_apply_quote(&stock,q,now)==0);cJSON_Delete(q);CHECK(stock.price==112&&stock.quoted_at==first+1000);q=quote(0,100,first);CHECK(km_apply_quote(&stock,q,now)<0);cJSON_Delete(q);CHECK(stock.price==112);q=quote(113,0,first);CHECK(km_apply_quote(&stock,q,now)<0);cJSON_Delete(q);
+ CHECK(km_apply_trade(&stock,115,first+86400000LL,now+86400000LL)==0);CHECK(!km_reference_valid(&stock));q=quote(115,112,first+86400000LL);CHECK(km_apply_quote(&stock,q,now+86400000LL)==0);cJSON_Delete(q);CHECK(km_reference_valid(&stock)&&stock.previous==112);
+ char day[11];km_day(first,day);CHECK(!strcmp(day,"2026-11-30"));char stamp[64];km_quote_time(first,stamp);CHECK(!strcmp(stamp,"11/30 09:30:00 ET"));km_quote_time(1782912600000LL,stamp);CHECK(strstr(stamp,"09:30:00 ET")!=NULL);
+ KMBook book;CHECK(km_parse_settings(config,&settings)==0);km_book_init(&book,&settings);book.calendar=calendar;cJSON *state=km_state_json(&book);cJSON *row=cJSON_GetArrayItem(cJSON_GetObjectItem(state,"rows"),0);CHECK(cJSON_IsNull(cJSON_GetObjectItem(row,"price")));CHECK(cJSON_IsNull(cJSON_GetObjectItem(row,"changePercent")));cJSON_Delete(state);
+ int64_t live_now=km_now_ms();q=quote(100,90,first);CHECK(km_apply_quote(&book.settings.stocks[0],q,live_now)==0);cJSON_Delete(q);json=km_cache_json(&book);encoded=cJSON_PrintUnformatted(json);cJSON_Delete(json);KMBook restored;km_book_init(&restored,&settings);restored.calendar=calendar;CHECK(km_cache_restore(&restored,encoded)==0);CHECK(restored.settings.stocks[0].price==100);CHECK(restored.settings.stocks[0].quoted_at==book.settings.stocks[0].quoted_at);free(encoded);CHECK(km_cache_restore(&restored,"{\"version\":2,\"rows\":[]}")<0);CHECK(km_cache_restore(&restored,"invalid")<0);
+ strcpy(settings.stocks[0].name,"新的显示名称");km_book_replace_settings(&book,&settings);CHECK(book.settings.stocks[0].price==100);CHECK(!strcmp(book.settings.stocks[0].name,"新的显示名称"));CHECK(book.generation==2&&book.dirty);CHECK(km_symbol_index(&settings,"OTHER")<0);
+ json=km_settings_json(&settings);cJSON *rows=cJSON_GetObjectItem(json,"stocks");cJSON_AddItemToArray(rows,cJSON_Duplicate(cJSON_GetArrayItem(rows,0),1));encoded=cJSON_PrintUnformatted(json);CHECK(km_parse_settings(encoded,&settings)<0);free(encoded);cJSON_Delete(json);
+ CHECK(km_parse_settings(config,&settings)==0);json=km_settings_json(&settings);rows=cJSON_GetObjectItem(json,"stocks");
+ for(int i=2;i<30;i++){cJSON *item=cJSON_CreateObject();char symbol[16];snprintf(symbol,sizeof(symbol),"TEST%d",i);cJSON_AddStringToObject(item,"symbol",symbol);cJSON_AddStringToObject(item,"name","容量验证");cJSON_AddItemToArray(rows,item);}
+ encoded=cJSON_PrintUnformatted(json);CHECK(km_parse_settings(encoded,&settings)==0);CHECK(settings.count==30&&settings.page_size==6);free(encoded);
+ cJSON *extra=cJSON_CreateObject();cJSON_AddStringToObject(extra,"symbol","EXTRA");cJSON_AddStringToObject(extra,"name","超出上限");cJSON_AddItemToArray(rows,extra);encoded=cJSON_PrintUnformatted(json);CHECK(km_parse_settings(encoded,&settings)<0);free(encoded);cJSON_DeleteItemFromArray(rows,30);
+ cJSON_SetNumberValue(cJSON_GetObjectItem(json,"pageSize"),8);encoded=cJSON_PrintUnformatted(json);CHECK(km_parse_settings(encoded,&settings)<0);free(encoded);cJSON_Delete(json);
+ KMBook outside;km_book_init(&outside,&settings);outside.calendar=calendar;CHECK(km_cache_restore(&outside,"{\"version\":1,\"rows\":[{\"symbol\":\"IVV\",\"price\":453.84,\"quotedAt\":1796076000000}]}")==0);CHECK(!outside.settings.stocks[0].has_price);pthread_mutex_destroy(&outside.mutex);
+ pthread_mutex_destroy(&book.mutex);pthread_mutex_destroy(&restored.mutex);printf("设备数据逻辑检查通过，共 %d 项断言。\n",checks);return 0;}

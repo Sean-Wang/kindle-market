@@ -1,0 +1,34 @@
+*{-webkit-box-sizing:border-box;box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;padding:0;background:#fff;color:#111}
+body{font:28px/1.25 "Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%;overflow:hidden}
+table{width:100%;border-collapse:collapse;table-layout:fixed}td{padding:0;vertical-align:middle}
+button,select,textarea{font:inherit;color:#111;background:#fff;border:1px solid #555;border-radius:.12em}
+button{padding:.38em .6em;font-size:.72em;min-height:2.3em}button:disabled{color:#999;border-color:#ccc}
+button:focus,select:focus,textarea:focus{outline:2px solid #111}
+.top{position:absolute;top:.45em;left:.6em;right:.6em;padding-bottom:.45em;border-bottom:1px solid #999}
+.title{font-weight:600;font-size:.95em;width:42%}.title span{font-size:.65em;color:#555;margin-left:.3em}
+.actions{text-align:right;white-space:nowrap}.actions button{margin-left:.2em}.right{text-align:right}
+#quotes{position:absolute;left:.6em;right:.6em;overflow:hidden}.empty{font-size:.8em;color:#555;padding:2em 0}
+.tile-grid{height:100%}.tile-grid>tbody>tr>td{width:50%;vertical-align:middle;padding:.35em .45em .4em 0;border-bottom:1px solid #aaa}
+.tile-grid>tbody>tr>td+td{padding-left:.45em;padding-right:0;border-left:1px solid #bbb}.tile-grid>tbody>tr:last-child>td{border-bottom:0}
+.tile-code{width:48%;white-space:nowrap;font-weight:600;font-size:1.25em;letter-spacing:-.03em;overflow:hidden;text-overflow:ellipsis}
+.market{font-size:.48em;padding:.08em .18em;vertical-align:.2em;background:#111;color:#fff;border-radius:.1em;margin-right:.3em}
+.tile-name{font-size:.68em;color:#444;text-align:right;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.price{font-weight:600;white-space:nowrap;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.price-line{margin:.2em 0 .25em}.price-line .price-column{width:72%}.session-label{font-size:.68em;color:#444;text-align:right;white-space:nowrap}.tile-price{display:block;width:100%;font-size:1.25em;line-height:1.15}.tile-price.wide{font-size:1.08em}.tile-price.long{font-size:.9em}
+.change{display:block;border:1px solid #111;border-radius:.1em;text-align:center;font-size:1.9em;line-height:1.2;padding:.15em .05em;white-space:nowrap;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.change.long{font-size:1.55em}
+.up .change{background:#111;color:#fff}.reference{font-size:.64em;color:#444;white-space:nowrap}
+.quote-note{font-size:.59em;line-height:1.4;color:#444;margin-top:.5em;overflow-wrap:break-word;word-wrap:break-word}.quote-error{font-weight:600;color:#111}
+.list{height:100%}.list .name-column{width:43%}.list .price-column{width:29%}.list .main td{padding:.35em 0 .2em}
+.list .main .company{font-size:.98em;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .main .price{text-align:right;font-size:1.35em;line-height:1.15;padding-right:.2em}.list .main .change{font-size:1.35em}
+.list .sub td{border-bottom:1px solid #aaa;padding-bottom:.45em;color:#444}.list .sub .ticker{padding-left:1em;font-size:.98em}
+.list .sub .reference{margin:0;text-align:right;font-size:.64em;padding-right:.5em}.list .sub .quote-note{text-align:right;margin:0;font-size:.56em}.list>tbody>tr:last-child td{border-bottom:0}
+.bottom{position:absolute;bottom:.45em;left:.6em;right:.6em;border-top:1px solid #999;padding-top:.4em}
+.page-number{text-align:center;font-size:.72em}#status{font-size:.64em;margin-top:.35em;line-height:1.4}.source{font-size:.58em;color:#444;margin-top:.3em}.source td:first-child{width:61%}.countdown{font-weight:600;white-space:nowrap}.countdown-icon{margin-right:.35em}#interval{font-variant-numeric:tabular-nums}
+#quote-time{font-size:.59em;line-height:1.4;color:#444;margin-top:.3em}
+.hidden{display:none}.preferences{position:absolute;top:0;bottom:0;left:0;width:100%;height:100%;overflow-y:auto;background:#fff;padding:.7em .8em;z-index:10;-webkit-overflow-scrolling:touch}
+.preferences h1{font-size:1.1em;margin:0 0 .6em}.preferences label{display:block;font-size:.72em;margin-top:.65em;margin-bottom:.3em}
+.preferences select,.preferences textarea{display:block;width:100%;padding:.4em;font-size:.75em}.preferences textarea{line-height:1.5}
+.hint{font-size:.62em;color:#444;line-height:1.5}#settings-error{font-size:.7em;color:#111;font-weight:600;min-height:1.6em}
+.dialog-actions{margin-top:.6em}.dialog-actions button{min-width:5em}

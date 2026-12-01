@@ -1,0 +1,190 @@
+[
+  {
+    "label": "冬令时开盘前一秒",
+    "at": 1796048999000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "nextOpenAt": 1796049000000
+  },
+  {
+    "label": "冬令时开盘",
+    "at": 1796049000000,
+    "open": true,
+    "closing": false,
+    "known": true
+  },
+  {
+    "label": "冬令时收盘前一秒",
+    "at": 1796072399000,
+    "open": true,
+    "closing": false,
+    "known": true
+  },
+  {
+    "label": "冬令时收盘即断开",
+    "at": 1796072400000,
+    "open": false,
+    "closing": false,
+    "known": true
+  },
+  {
+    "label": "收盘补抓等待三十秒",
+    "at": 1796072429000,
+    "open": false,
+    "closing": false,
+    "known": true
+  },
+  {
+    "label": "收盘补抓开始",
+    "at": 1796072430000,
+    "open": false,
+    "closing": true,
+    "known": true
+  },
+  {
+    "label": "收盘补抓窗口末尾",
+    "at": 1796072999000,
+    "open": false,
+    "closing": true,
+    "known": true
+  },
+  {
+    "label": "收盘补抓窗口结束",
+    "at": 1796073000000,
+    "open": false,
+    "closing": false,
+    "known": true
+  },
+  {
+    "label": "夏令时开盘前一秒",
+    "at": 1783344599000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "nextOpenAt": 1783344600000
+  },
+  {
+    "label": "夏令时开盘",
+    "at": 1783344600000,
+    "open": true,
+    "closing": false,
+    "known": true
+  },
+  {
+    "label": "夏令时收盘前一秒",
+    "at": 1783367999000,
+    "open": true,
+    "closing": false,
+    "known": true
+  },
+  {
+    "label": "夏令时收盘",
+    "at": 1783368000000,
+    "open": false,
+    "closing": false,
+    "known": true
+  },
+  {
+    "label": "切夏令时前的周五",
+    "at": 1772807400000,
+    "open": true,
+    "closing": false,
+    "known": true
+  },
+  {
+    "label": "切夏令时后的周一",
+    "at": 1773063000000,
+    "open": true,
+    "closing": false,
+    "known": true
+  },
+  {
+    "label": "切冬令时前的周五",
+    "at": 1793367000000,
+    "open": true,
+    "closing": false,
+    "known": true
+  },
+  {
+    "label": "切冬令时后的周一",
+    "at": 1793629800000,
+    "open": true,
+    "closing": false,
+    "known": true
+  },
+  {
+    "label": "夏令时切换周日",
+    "at": 1772978400000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "nextOpenAt": 1773063000000
+  },
+  {
+    "label": "冬令时切换周日",
+    "at": 1793541600000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "nextOpenAt": 1793629800000
+  },
+  {
+    "label": "感恩节休市",
+    "at": 1795705200000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "nextOpenAt": 1795789800000
+  },
+  {
+    "label": "半日市收盘前一秒",
+    "at": 1795802399000,
+    "open": true,
+    "closing": false,
+    "known": true
+  },
+  {
+    "label": "半日市十三点收盘",
+    "at": 1795802400000,
+    "open": false,
+    "closing": false,
+    "known": true
+  },
+  {
+    "label": "半日市收盘补抓",
+    "at": 1795802430000,
+    "open": false,
+    "closing": true,
+    "known": true
+  },
+  {
+    "label": "圣诞节休市",
+    "at": 1798210800000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "nextOpenAt": 1798468200000
+  },
+  {
+    "label": "元旦休市",
+    "at": 1798815600000,
+    "open": false,
+    "closing": false,
+    "known": true
+  },
+  {
+    "label": "耶稣受难日休市",
+    "at": 1775224800000,
+    "open": false,
+    "closing": false,
+    "known": true
+  },
+  {
+    "label": "日历范围外停止取数",
+    "at": 1893596400000,
+    "open": false,
+    "closing": false,
+    "known": false
+  }
+]

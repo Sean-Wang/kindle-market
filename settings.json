@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "layout": "grid",
+  "displaySeconds": 30,
+  "snapshotSeconds": 300,
+  "pageSize": 6,
+  "stocks": [
+    {
+      "symbol": "IVV",
+      "name": "标普500"
+    },
+    {
+      "symbol": "QQQ",
+      "name": "纳指100"
+    },
+    {
+      "symbol": "GOOG",
+      "name": "谷歌"
+    },
+    {
+      "symbol": "SMH",
+      "name": "半导体ETF"
+    },
+    {
+      "symbol": "MAGS",
+      "name": "七巨头ETF"
+    }
+  ]
+}

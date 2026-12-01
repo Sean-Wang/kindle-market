@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:kindle="http://kindle.amazon.com/ns/widget-extensions" id="com.personal.kindlemarket" version="1.0.5" viewmodes="application">
+  <name>自选行情</name><description>本机 Finnhub 自选行情</description><content src="index.html" />
+  <kindle:chrome><kindle:asset key="configureSearchBar" value="none" /></kindle:chrome>
+  <kindle:gestures><kindle:param name="tap" value="yes" /><kindle:param name="drag" value="yes" /><kindle:param name="swipe" value="yes" /></kindle:gestures>
+  <access origin="http://127.0.0.1:8641" subdomains="false" />
+  <kindle:network><kindle:asset key="enableWrsProxy" value="false" /></kindle:network>
+  <kindle:cookiejar><kindle:asset key="persistent" value="false" /><kindle:asset key="useDeviceCookies" value="false" /><kindle:asset key="useAccessToken" value="false" /></kindle:cookiejar>
+  <feature name="http://kindle.amazon.com/apis" required="true"><param name="appmgr" value="yes" /><param name="chrome" value="yes" /><param name="dev" value="yes" /><param name="device" value="yes" /><param name="gestures" value="yes" /><param name="swipe" value="yes" /><param name="tap" value="yes" /><param name="drag" value="yes" /></feature>
+</widget>

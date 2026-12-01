@@ -1,0 +1,40 @@
+# 本地密钥及设备数据
+.env
+.env.*
+!.env.example
+secrets.json
+private/
+runtime/
+*.log
+# 本机编译和依赖下载
+build/
+vm/
+__pycache__/
+*.pyc
+.DS_Store
+._*
+node_modules/
+tools/python/
+tools/zig-*/
+tools/*.tar.*
+vendor/mbedtls-*/
+vendor/curl-*/
+release/*
+!release/kindle-market-device.zip
+!release/checksums.json
+
+# 私有设备记录与个人自选
+.private/
+HANDOFF.md
+
+# 私有设备记录与个人自选
+.private/
+HANDOFF.md
+
+# 本地依赖副本和验证工具
+tools/npm-cache/
+tools/*日志.txt
+tools/cJSON*
+tools/cacert.pem
+tools/vm-smoke.py
+vendor/cacert.pem

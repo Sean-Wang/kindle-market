@@ -1,0 +1,50 @@
+[
+  {
+    "name": "zig.tar.xz",
+    "url": "https://ziglang.org/download/0.15.2/zig-aarch64-macos-0.15.2.tar.xz",
+    "bytes": 50635984,
+    "sha256": "3cc2bab367e185cdfb27501c4b30b1b0653c28d9f73df8dc91488e66ece5fa6b",
+    "verified": true
+  },
+  {
+    "name": "mbedtls.tar.bz2",
+    "url": "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.8/mbedtls-3.6.8.tar.bz2",
+    "bytes": 5558127,
+    "sha256": "bc54b818e87f49c0b3281dd85d24adaede0e63b4e822e3fbd49c005a38b9595b",
+    "verified": true
+  },
+  {
+    "name": "cJSON.c",
+    "url": "https://raw.githubusercontent.com/DaveGamble/cJSON/v1.7.19/cJSON.c",
+    "bytes": 80399,
+    "sha256": "298581a04a36c0165da4b0aade235c23088cb2faa58651d720ea2f3706ed0b0d",
+    "verified": false
+  },
+  {
+    "name": "cJSON.h",
+    "url": "https://raw.githubusercontent.com/DaveGamble/cJSON/v1.7.19/cJSON.h",
+    "bytes": 16394,
+    "sha256": "25b0145150d500498e4d209cec69c18c42cf818bffcc54690be3b895a2a16dee",
+    "verified": false
+  },
+  {
+    "name": "cJSON-LICENSE",
+    "url": "https://raw.githubusercontent.com/DaveGamble/cJSON/v1.7.19/LICENSE",
+    "bytes": 1084,
+    "sha256": "a36dda207c36db5818729c54e7ad4e8b0c6fba847491ba64f372c1a2037b6d5c",
+    "verified": false
+  },
+  {
+    "name": "cacert.pem",
+    "url": "https://curl.se/ca/cacert.pem",
+    "bytes": 200116,
+    "sha256": "427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285",
+    "verified": false
+  },
+  {
+    "name": "curl-8.23.0.tar.xz",
+    "url": "https://github.com/curl/curl/releases/download/curl-8_23_0/curl-8.23.0.tar.xz",
+    "sha256": "8dadd7d2536a314f982ad05a651b713f426bf7d02cc2c76cffb9796f2218e6c5",
+    "verified": true
+  }
+]

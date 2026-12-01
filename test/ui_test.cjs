@@ -1,0 +1,81 @@
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const os = require('node:os');
+const net = require('node:net');
+const cp = require('node:child_process');
+const assert = require('node:assert/strict');
+const { JSDOM, VirtualConsole } = require('../tools/dom-tests/node_modules/jsdom');
+const acorn = require('../tools/dom-tests/node_modules/acorn');
+const root = path.resolve(__dirname, '..');
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+let checks = 0;
+function check(value, message) { checks++; assert.ok(value, message); }
+async function until(callback, milliseconds = 7000) { const end = Date.now() + milliseconds; while (Date.now() < end) { if (callback()) return; await sleep(30); } throw new Error('界面等待超时'); }
+(async () => {
+ const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kindle-ui-'));
+ await fs.cp(path.join(root, 'ui'), path.join(dir, 'ui'), { recursive:true });
+ await fs.copyFile(path.join(root,'market-calendar.json'),path.join(dir,'market-calendar.json'));
+ await fs.copyFile(path.join(root,'certs.pem'),path.join(dir,'certs.pem'));
+ const fixtureSettings=JSON.parse(await fs.readFile(path.join(root,'settings.json'),'utf8'));
+ fixtureSettings.stocks=[{symbol:'IVV',name:'标普500ETF-iShares'},{symbol:'QQQ',name:'纳指100ETF-Invesco'},{symbol:'GOOG',name:'谷歌-C'},{symbol:'SMH',name:'半导体ETF-VanEck'},{symbol:'MAGS',name:'科技七巨头ETF'}];
+ await fs.writeFile(path.join(dir,'settings.json'),JSON.stringify(fixtureSettings));
+ const listener=net.createServer();await new Promise(resolve=>listener.listen(0,'127.0.0.1',resolve));const port=listener.address().port;await new Promise(resolve=>listener.close(resolve));
+ const child=cp.spawn(path.join(root,'build/native/market-agent'),['--root',dir,'--demo','--stay','--port',String(port)]);
+ let output='';child.stdout.on('data',d=>output+=d);child.stderr.on('data',d=>output+=d);
+ let dom;
+ try {
+  acorn.parse(await fs.readFile(path.join(root,'ui/app.js'),'utf8'),{ecmaVersion:5});check(true,'界面必须符合旧引擎使用的 ES5 语法');
+  const base='http://127.0.0.1:'+port;
+  await until(()=>output.includes('已启动'));
+  const errors=[];let returned=false;const sensitivity=[];
+  const vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));
+  dom=await JSDOM.fromURL(base+'/',{resources:'usable',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){w.innerWidth=1072;w.innerHeight=1448;w.kindle={appmgr:{back(){returned=true;}},dev:{setSensitivity(){sensitivity.push(Array.from(arguments));}}};}});
+  const w=dom.window,d=w.document;
+  await until(()=>d.getElementById('quotes').textContent.includes('731.900'));
+  check(d.getElementById('status').textContent.includes('示例数据'),'示例必须明确标注');
+  check(!d.getElementById('quotes').textContent.includes('昨收'),'页面不再显示副价格');
+  check(d.getElementById('quote-time').textContent.includes('示例报价'),'底部明确标注演示行情');
+  check(!d.getElementById('quotes').textContent.includes('示例报价'),'卡片不重复占用时间或示例提示行');
+  check(d.querySelectorAll('.tile-grid > tbody > tr').length===3,'五只应排成三行');
+  d.getElementById('settings').click();check(d.getElementById('stocks').value.split('\n').length===5,'自选编辑应逐行显示');
+  const text=d.getElementById('stocks').value.replace('IVV 标普500ETF-iShares','IVV <img src=x onerror=alert(1)>');
+  d.getElementById('stocks').value=text+'\nAAPL 苹果\nMSFT 微软\nNVDA 英伟达\nTSLA 特斯拉\nSPY 标普500ETF';
+  d.getElementById('display-seconds').value='60';d.getElementById('save-settings').click();
+  await until(()=>d.getElementById('preferences').className.includes('hidden'));
+  check(d.getElementById('stock-count').textContent==='10','十只自选已保存');
+  check(d.querySelectorAll('.tile-grid > tbody > tr').length===3,'默认六只一页应显示三行');
+  check(d.getElementById('page-number').textContent==='1 / 2','十只应有两页');
+  check(!d.querySelector('#quotes img'),'名称不能注入 HTML');
+  check(d.getElementById('interval').textContent.includes('60'),'显示频率修改即时生效');
+  d.getElementById('next').click();check(d.getElementById('page-number').textContent==='2 / 2','下一页可用');
+  check(d.getElementById('quotes').textContent.includes('TSLA'),'剩余股票在第二页');
+  d.getElementById('settings').click();
+  const thirty=d.getElementById('stocks').value+'\n'+Array.from({length:20},(_,i)=>'TEST'+i+' 测试股票'+i).join('\n');
+  d.getElementById('stocks').value=thirty;d.getElementById('save-settings').click();
+  await until(()=>d.getElementById('preferences').className.includes('hidden'));
+  check(d.getElementById('stock-count').textContent==='30','允许保存三十只自选');
+  const displayed=[];
+  for(let page=1;page<=5;page++){
+   check(d.getElementById('page-number').textContent===page+' / 5','三十只恰好五页');
+   const codes=Array.from(d.querySelectorAll('.tile-code')).map(x=>x.textContent.replace(/^US/,''));
+   check(codes.length===6,'每页恰好六只');displayed.push(...codes);
+   if(page<5)d.getElementById('next').click();
+  }
+  check(new Set(displayed).size===30,'五页覆盖全部三十只且没有重复遗漏');
+  check(d.getElementById('next').disabled,'第五页不能继续翻页');
+  d.getElementById('settings').click();d.getElementById('stocks').value=thirty+'\nEXTRA 超出上限';d.getElementById('save-settings').click();
+  check(d.getElementById('settings-error').textContent.includes('三十'),'拒绝第三十一只股票');
+  d.getElementById('cancel-settings').click();check(d.getElementById('page-number').textContent==='5 / 5','拒绝超限不会破坏当前分页');
+  d.getElementById('settings').click();d.getElementById('layout').value='list';d.getElementById('save-settings').click();
+  await until(()=>d.getElementById('preferences').className.includes('hidden'));
+  check(d.querySelectorAll('table.list tr.main').length===6,'单列一页六只');
+  d.getElementById('settings').click();const saved=d.getElementById('stocks').value;d.getElementById('stocks').value=saved+'\nIVV 重复';d.getElementById('save-settings').click();
+  check(d.getElementById('settings-error').textContent.length>0,'重复代码被拒绝');d.getElementById('cancel-settings').click();
+  d.getElementById('refresh').click();await sleep(600);check(sensitivity.some(x=>x[0]===true)&&sensitivity.some(x=>x[0]===false),'手动重绘调用后恢复正常刷新策略');
+  check(errors.length===0,'界面没有运行错误');
+  d.getElementById('quit').click();check(returned,'退出应调用返回阅读接口');await until(()=>child.exitCode!==null);
+  check(child.exitCode===0,'退出应停止设备行情进程');
+  await fs.writeFile(path.join(root,'build/native/界面验证结果.json'),JSON.stringify({checks,errors,exitCode:child.exitCode},null,2));
+  console.log('设备界面状态验证通过，共 '+checks+' 项检查。');
+ } finally { if(dom)dom.window.close();if(child.exitCode===null)child.kill('SIGTERM');await fs.rm(dir,{recursive:true,force:true}); }
+})().catch(async error=>{await fs.writeFile(path.join(root,'build/native/界面验证错误.txt'),error.stack||String(error));console.log('设备界面验证发现问题，正在修正。');process.exitCode=1;});
