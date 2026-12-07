@@ -15,6 +15,8 @@ typedef struct {
     int known, is_open, is_trading_day, closing_window;
     int64_t open_at, close_at, next_open_at, last_close_at;
     char day[11], last_close_day[11], next_open_time[64];
+    /* Market clock is independent of regular-only quote/network eligibility. */
+    char trading_phase[24], trading_day[11];
 } KMMarket;
 int km_calendar_parse(const char *text, KMCalendar *calendar);
 void km_market_info(const KMCalendar *calendar, int64_t now, KMMarket *market);

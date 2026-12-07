@@ -45,9 +45,18 @@ const {JSDOM}=require('../tools/dom-tests/node_modules/jsdom');
  state.manualRefresh.phase='running';state.manualRefresh.completed=2;state.rows[0].price=460;timers[5000]();check(d.getElementById('status').textContent.includes('2 / '+state.rows.length),'显示真实取数进度');check(d.getElementById('quotes').textContent.includes('460.000'),'手动刷新过程中及时显示收到的新报价');
  state.manualRefresh.phase='idle';state.manualRefresh.completed=state.rows.length;state.manualRefresh.failed=1;state.manualRefresh.finishedAt=123;timers[5000]();check(!d.getElementById('refresh').disabled&&label()==='刷新已暂停','休市一轮完成后恢复按钮并暂停自动计时');check(d.getElementById('status').textContent.includes('部分未更新'),'部分失败明确反馈');
  fail=true;d.getElementById('refresh').click();check(!d.getElementById('refresh').disabled&&d.getElementById('status').textContent.includes('本地行情未响应'),'请求被拒绝后恢复按钮并反馈错误');fail=false;
+ state.market.phase='closed';manualMock=false;d.getElementById('refresh').click();
+ for(const [phase,labelText] of [['pre_market','盘前'],['post_market','盘后'],['overnight','夜盘'],['maintenance','暂停'],['schedule_unconfirmed','待确认'],['closed','休市']]) {
+  state.market.tradingPhase=phase;const preserved=state.rows[0].price;timers[5000]();
+  check(Array.from(d.querySelectorAll('.session-label')).every(e=>e.textContent===labelText),'报价不变时立即更新23小时市场标签：'+phase);
+  check(label()==='刷新已暂停'&&state.rows[0].price===preserved,'市场标签不会启动常规行情倒计时或改写报价');
+  if(phase!=='closed')check(d.getElementById('status').textContent.includes('最近常规报价'),'延长时段明确说明价格口径');
+ }
+ delete state.market.tradingPhase;
  state.market.phase='calendar_unavailable';timers[5000]();check(Array.from(d.querySelectorAll('.session-label')).every(e=>e.textContent==='状态未知'),'日历不可用时不冒充盘中或休市');
  state.settings.layout='list';state.market.phase='closed';timers[5000]();check(d.querySelectorAll('.list .reference').length===state.rows.length&&Array.from(d.querySelectorAll('.list .reference')).every(e=>e.textContent==='休市'),'单列布局休市标签与双列一致');
  state.market.phase='regular';timers[5000]();check(Array.from(d.querySelectorAll('.list .reference')).every(e=>e.textContent==='盘中'),'单列开盘后恢复盘中标签');
+ state.market.phase='closed';state.market.tradingPhase='overnight';timers[5000]();check(Array.from(d.querySelectorAll('.list .reference')).every(e=>e.textContent==='夜盘'),'单列也读取延长市场时钟');check(d.getElementById('status').textContent.includes('最近常规报价'),'单列夜盘明确报价口径');state.market.phase='regular';delete state.market.tradingPhase;timers[5000]();
  state.mode='demo';state.manualRefresh={phase:'idle',total:0,completed:0,failed:0,finishedAt:0};timers[5000]();const beforeDemo=manualPosts();d.getElementById('refresh').click();check(manualPosts()===beforeDemo,'演示模式刷新仍不发送真实行情请求');
  d.getElementById('quit').click();const quitLabel=label();tick(1000);check(label()===quitLabel,'退出后停止倒计时');dom.window.close();
  await fs.writeFile(path.join(root,'build/native/倒计时验证结果.json'),JSON.stringify({checks,requests},null,2));console.log('刷新倒计时验证通过，共 '+checks+' 项检查。');

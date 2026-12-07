@@ -186,5 +186,301 @@
     "open": false,
     "closing": false,
     "known": false
+  },
+  {
+    "label": "上线前仍沿用常规时段",
+    "at": 1796608799000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "closed",
+    "tradingDay": "2026-12-06"
+  },
+  {
+    "label": "周日二十一点启用夜盘",
+    "at": 1796608800000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "overnight",
+    "tradingDay": "2026-12-07"
+  },
+  {
+    "label": "夜盘跨零点交易日不变",
+    "at": 1796619600000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "overnight",
+    "tradingDay": "2026-12-07"
+  },
+  {
+    "label": "四点前仍为夜盘",
+    "at": 1796633999000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "overnight",
+    "tradingDay": "2026-12-07"
+  },
+  {
+    "label": "四点切换盘前",
+    "at": 1796634000000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "pre_market",
+    "tradingDay": "2026-12-07"
+  },
+  {
+    "label": "九点三十分切换盘中",
+    "at": 1796653800000,
+    "open": true,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "regular",
+    "tradingDay": "2026-12-07"
+  },
+  {
+    "label": "十六点切换盘后",
+    "at": 1796677200000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "post_market",
+    "tradingDay": "2026-12-07"
+  },
+  {
+    "label": "盘后仍允许一次常规收盘补抓",
+    "at": 1796677230000,
+    "open": false,
+    "closing": true,
+    "known": true,
+    "tradingPhase": "post_market",
+    "tradingDay": "2026-12-07"
+  },
+  {
+    "label": "二十点前仍为盘后",
+    "at": 1796691599000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "post_market",
+    "tradingDay": "2026-12-07"
+  },
+  {
+    "label": "二十点每日暂停",
+    "at": 1796691600000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "maintenance",
+    "tradingDay": "2026-12-08"
+  },
+  {
+    "label": "暂停结束前一秒",
+    "at": 1796695199000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "maintenance",
+    "tradingDay": "2026-12-08"
+  },
+  {
+    "label": "二十一点开始次日夜盘",
+    "at": 1796695200000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "overnight",
+    "tradingDay": "2026-12-08"
+  },
+  {
+    "label": "周五盘后",
+    "at": 1797037199000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "post_market",
+    "tradingDay": "2026-12-11"
+  },
+  {
+    "label": "周五二十点周末休市",
+    "at": 1797037200000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "closed",
+    "tradingDay": "2026-12-12"
+  },
+  {
+    "label": "周五不会开启周六夜盘",
+    "at": 1797040800000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "closed",
+    "tradingDay": "2026-12-12"
+  },
+  {
+    "label": "周六休市",
+    "at": 1797091200000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "closed",
+    "tradingDay": "2026-12-12"
+  },
+  {
+    "label": "周日恢复前休市",
+    "at": 1797213599000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "closed",
+    "tradingDay": "2026-12-14"
+  },
+  {
+    "label": "周日再次开启夜盘",
+    "at": 1797213600000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "overnight",
+    "tradingDay": "2026-12-14"
+  },
+  {
+    "label": "半日市夜盘安排未确认",
+    "at": 1798077600000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "schedule_unconfirmed",
+    "tradingDay": "2026-12-24"
+  },
+  {
+    "label": "半日市常规开盘",
+    "at": 1798122600000,
+    "open": true,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "regular",
+    "tradingDay": "2026-12-24"
+  },
+  {
+    "label": "半日市延长时段不猜测",
+    "at": 1798135200000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "schedule_unconfirmed",
+    "tradingDay": "2026-12-24"
+  },
+  {
+    "label": "圣诞节前夜休市",
+    "at": 1798164000000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "closed",
+    "tradingDay": "2026-12-25"
+  },
+  {
+    "label": "圣诞节白天休市",
+    "at": 1798210800000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "closed",
+    "tradingDay": "2026-12-25"
+  },
+  {
+    "label": "元旦前夜休市",
+    "at": 1798768800000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "closed",
+    "tradingDay": "2027-01-01"
+  },
+  {
+    "label": "周一假期前夜不错误开盘",
+    "at": 1800237600000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "closed",
+    "tradingDay": "2027-01-18"
+  },
+  {
+    "label": "假期结束当晚为周二开夜盘",
+    "at": 1800324000000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "overnight",
+    "tradingDay": "2027-01-19"
+  },
+  {
+    "label": "切夏令时前周五盘后",
+    "at": 1804899599000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "post_market",
+    "tradingDay": "2027-03-12"
+  },
+  {
+    "label": "切夏令时当周周日夜盘",
+    "at": 1805072400000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "overnight",
+    "tradingDay": "2027-03-15"
+  },
+  {
+    "label": "夏令时四点盘前",
+    "at": 1805097600000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "pre_market",
+    "tradingDay": "2027-03-15"
+  },
+  {
+    "label": "夏令时暂停",
+    "at": 1805155200000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "maintenance",
+    "tradingDay": "2027-03-16"
+  },
+  {
+    "label": "切冬令时周日夜盘",
+    "at": 1825639200000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "overnight",
+    "tradingDay": "2027-11-08"
+  },
+  {
+    "label": "冬令时四点盘前",
+    "at": 1825664400000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "pre_market",
+    "tradingDay": "2027-11-08"
+  },
+  {
+    "label": "跨出日历范围不猜夜盘",
+    "at": 1830304800000,
+    "open": false,
+    "closing": false,
+    "known": true,
+    "tradingPhase": "calendar_unavailable"
   }
 ]

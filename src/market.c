@@ -119,8 +119,52 @@ static int move_day(struct tm *tm, int step) {
     tm->tm_isdst = -1;
     return mktime(tm) == (time_t)-1 ? -1 : 0;
 }
+static void trading_clock(const KMCalendar *calendar, int64_t now, const struct tm *local,
+                          KMMarket *market) {
+    /* Nasdaq 23/5 launched on 2026-12-06 at 21:00 New York time. */
+    struct tm launch = {0};
+    launch.tm_year = 126;
+    launch.tm_mon = 11;
+    launch.tm_mday = 6;
+    if (now < at_minute(launch, 1260)) {
+        snprintf(market->trading_phase, sizeof(market->trading_phase), "%s",
+                 market->is_open ? "regular" : "closed");
+        memcpy(market->trading_day, market->day, sizeof(market->day));
+        return;
+    }
+    struct tm trade_day = *local;
+    int minute = local->tm_hour * 60 + local->tm_min;
+    if (minute >= 1200 && move_day(&trade_day, 1))
+        return;
+    int open, close;
+    int day = hours_for_day(calendar, &trade_day, &open, &close);
+    if (day < 0)
+        return;
+    strftime(market->trading_day, sizeof(market->trading_day), "%Y-%m-%d", &trade_day);
+    const char *phase = "closed";
+    if (market->is_open) {
+        phase = "regular";
+    } else if (day) {
+        if (minute >= 1200 && minute < 1260) {
+            int today_open, today_close;
+            if (hours_for_day(calendar, local, &today_open, &today_close) == 1)
+                phase = "maintenance";
+        } else if (open != 570 || close != 960) {
+            /* Regular holiday hours do not establish extended holiday hours. */
+            phase = "schedule_unconfirmed";
+        } else if (minute >= 1260 || minute < 240) {
+            phase = "overnight";
+        } else if (minute < open) {
+            phase = "pre_market";
+        } else if (minute >= close) {
+            phase = "post_market";
+        }
+    }
+    snprintf(market->trading_phase, sizeof(market->trading_phase), "%s", phase);
+}
 void km_market_info(const KMCalendar *calendar, int64_t now, KMMarket *market) {
     memset(market, 0, sizeof(*market));
+    snprintf(market->trading_phase, sizeof(market->trading_phase), "calendar_unavailable");
     time_t seconds = (time_t)(now / 1000);
     struct tm tm;
     if (!localtime_r(&seconds, &tm))
@@ -167,6 +211,7 @@ void km_market_info(const KMCalendar *calendar, int64_t now, KMMarket *market) {
         if (move_day(&past, -1))
             break;
     }
+    trading_clock(calendar, now, &tm, market);
 }
 int km_regular_timestamp(const KMCalendar *calendar, int64_t timestamp) {
     time_t seconds = (time_t)(timestamp / 1000);

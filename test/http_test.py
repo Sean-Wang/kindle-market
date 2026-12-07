@@ -115,6 +115,8 @@ class NativeHTTP(unittest.TestCase):
       except Exception:time.sleep(.05)
      self.assertIsNotNone(state)
      if state['market']['phase']!='closed':self.skipTest('当前处于交易或收盘补抓时段，边界已由离线时钟用例覆盖')
+     self.assertEqual(state['market']['quoteScope'],'regular')
+     self.assertIn(state['market']['tradingPhase'],['closed','pre_market','post_market','overnight','maintenance','schedule_unconfirmed','calendar_unavailable'])
      self.assertEqual(state['networkRequests'],0)
      with urllib.request.urlopen(base+'/',timeout=3) as response:html=response.read().decode()
      token=re.search('name="session-token" content="([a-f0-9]{64})"',html).group(1)

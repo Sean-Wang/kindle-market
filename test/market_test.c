@@ -19,6 +19,8 @@ int main(int argc, char **argv) {
         CHECK(m.is_open==cJSON_IsTrue(cJSON_GetObjectItem(row,"open")));
         CHECK(m.closing_window==cJSON_IsTrue(cJSON_GetObjectItem(row,"closing")));
         cJSON *next=cJSON_GetObjectItem(row,"nextOpenAt"); if(next) CHECK(m.next_open_at==(int64_t)next->valuedouble);
+        cJSON *phase=cJSON_GetObjectItem(row,"tradingPhase"); if(phase) CHECK(!strcmp(m.trading_phase,phase->valuestring));
+        cJSON *day=cJSON_GetObjectItem(row,"tradingDay"); if(day) CHECK(!strcmp(m.trading_day,day->valuestring));
     }
     cJSON_Delete(cases);
     CHECK(km_regular_timestamp(&calendar,1796049000000LL));

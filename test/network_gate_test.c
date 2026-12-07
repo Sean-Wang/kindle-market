@@ -82,5 +82,8 @@ int main(int argc,char **argv) {
     cooldown_ms=km_monotonic_ms()+60000;CHECK(!manual_post());CHECK(!book.manual_pending);cooldown_ms=0;
     reset_at(1796049000000LL);manual_only_mode=1;
     CHECK(pthread_create(&rest,NULL,snapshot_worker,NULL)==0);nanosleep(&wait,NULL);atomic_store(&running,0);pthread_join(rest,NULL);CHECK(atomic_load(&performed)==0);manual_only_mode=0;
-    unlink(ledger);unlink(cached_file);rmdir(dir);rmdir(temp);pthread_mutex_destroy(&book.mutex);curl_global_cleanup();printf("自动休市门控、手动取数、收盘去重和盘前盘后过滤验证通过，共 %d 项断言。\n",checks);return 0;
+    reset_at(1796612400000LL);market=current_market();CHECK(!strcmp(market.trading_phase,"overnight"));CHECK(!market.is_open);CHECK(!request_allowed(REQUEST_REGULAR,NULL));CHECK(fetch_quote("SMH",REQUEST_REGULAR,NULL)<0&&atomic_load(&performed)==0);
+    reset_at(1796691600000LL);market=current_market();CHECK(!strcmp(market.trading_phase,"maintenance"));CHECK(!request_allowed(REQUEST_REGULAR,NULL));
+    reset_at(1796653800000LL);market=current_market();CHECK(!strcmp(market.trading_phase,"regular"));CHECK(request_allowed(REQUEST_REGULAR,NULL));
+    unlink(ledger);unlink(cached_file);rmdir(dir);rmdir(temp);pthread_mutex_destroy(&book.mutex);curl_global_cleanup();printf("常规取数与23小时市场时钟分离、手动取数及收盘去重验证通过，共 %d 项断言。\n",checks);return 0;
 }

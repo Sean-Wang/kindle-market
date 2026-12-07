@@ -228,6 +228,9 @@ cJSON *km_state_json(KMBook *book) {
                             : market.is_open       ? "regular"
                                                    : "closed");
     cJSON_AddStringToObject(session, "nextOpenTime", market.next_open_time);
+    cJSON_AddStringToObject(session, "tradingPhase", book->demo ? "demo" : market.trading_phase);
+    cJSON_AddStringToObject(session, "tradingDay", market.trading_day);
+    cJSON_AddStringToObject(session, "quoteScope", "regular");
     cJSON_AddBoolToObject(session, "manualOnly", book->manual_only);
     cJSON_AddNumberToObject(session, "nextOpenAt", (double)market.next_open_at);
     cJSON_AddNumberToObject(session, "closeAt", (double)market.close_at);

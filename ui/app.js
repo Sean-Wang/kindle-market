@@ -25,10 +25,9 @@
     return (different ? '本页最早行情 ' : '行情时间 ') + earliest.quoteTime + (waiting ? ' · ' + waiting + '只待报价' : '');
   }
   function sessionLabel() {
-    var phase = current.market.phase;
-    if (phase === 'regular' || phase === 'demo') return '盘中';
-    if (phase === 'closed' || phase === 'closing') return '休市';
-    return '状态未知';
+    var phase = current.market.tradingPhase || current.market.phase;
+    var names = {regular:'盘中',demo:'盘中',pre_market:'盘前',post_market:'盘后',overnight:'夜盘',maintenance:'暂停',closed:'休市',closing:'休市',schedule_unconfirmed:'待确认'};
+    return names[phase] || '状态未知';
   }
   function timerNow() { return window.performance && typeof window.performance.now === 'function' ? window.performance.now() : Date.now(); }
   function displayActive() { var phase = current && current.market && current.market.phase; return current && (current.mode === 'demo' || phase === 'regular'); }
@@ -92,6 +91,11 @@
       if (market.phase === 'closed') status = '休市 · 自动取数暂停，可手动刷新';
       if (market.phase === 'closing') status = '正在保存收盘价 · 完成后停止取数';
       if (market.phase === 'calendar_unavailable') status = '交易日历需更新 · 已暂停取数';
+      var trading = market.tradingPhase;
+      var phases = {pre_market:'盘前',post_market:'盘后',overnight:'夜盘',maintenance:'每日暂停',schedule_unconfirmed:'节假日延长时段待确认'};
+      if (phases[trading]) status = phases[trading] + ' · 显示最近常规报价';
+      if (market.phase === 'closing') status = '正在保存常规收盘价';
+      if (trading === 'calendar_unavailable') status = '交易日历需更新 · 显示最近常规报价';
       if (market.manualOnly) status = '仅手动取数 · 点击刷新请求最新报价';
     }
     var manual = current.manualRefresh || {};
@@ -137,7 +141,7 @@
     if (!synchronous) { xhr.onreadystatechange = function () { if (xhr.readyState === 4) finish(); }; }
     try { xhr.send(data ? JSON.stringify(data) : null); if (synchronous) finish(); } catch (error) { done('本地行情未响应'); }
   }
-  function poll(force) { if (stopped || inFlight || preferencesSaving) return; var epoch = stateEpoch; inFlight = true; request('GET', '/api/state', null, function (error, state) { inFlight = false; if (stopped || epoch !== stateEpoch) return; if (error) { localError = true; text(el('status'), '本地行情未响应 · 正在重试'); updateCountdown(countdownText()); return; } var rowsChanged = !current || JSON.stringify(current.rows) !== JSON.stringify(state.rows), manualChanged = !current || JSON.stringify(current.manualRefresh) !== JSON.stringify(state.manualRefresh), wasActive = displayActive(), previousPhase = current && current.market && current.market.phase, recovered = localError; localError = false; current = state; draw(force || recovered || manualChanged || wasActive !== displayActive() || previousPhase !== (current.market && current.market.phase) || (!displayActive() && rowsChanged)); }); }
+  function poll(force) { if (stopped || inFlight || preferencesSaving) return; var epoch = stateEpoch; inFlight = true; request('GET', '/api/state', null, function (error, state) { inFlight = false; if (stopped || epoch !== stateEpoch) return; if (error) { localError = true; text(el('status'), '本地行情未响应 · 正在重试'); updateCountdown(countdownText()); return; } var rowsChanged = !current || JSON.stringify(current.rows) !== JSON.stringify(state.rows), manualChanged = !current || JSON.stringify(current.manualRefresh) !== JSON.stringify(state.manualRefresh), wasActive = displayActive(), previousPhase = current && current.market && current.market.phase, previousTrading = current && current.market && current.market.tradingPhase, recovered = localError; localError = false; current = state; draw(force || recovered || manualChanged || wasActive !== displayActive() || previousPhase !== (current.market && current.market.phase) || previousTrading !== (current.market && current.market.tradingPhase) || (!displayActive() && rowsChanged)); }); }
   el('previous').onclick = function () { page--; draw(true); };
   el('next').onclick = function () { page++; draw(true); };
   el('refresh').onclick = function () {
